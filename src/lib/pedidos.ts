@@ -10,7 +10,13 @@ export type ItemPedido = {
   precioCentavos: number;
 };
 
-export type Pedido = { id: string; estado: string; items: ItemPedido[] };
+export type Pedido = {
+  id: string;
+  estado: string;
+  ordenMp: string | null;
+  checkoutUrl: string | null;
+  items: ItemPedido[];
+};
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -83,8 +89,9 @@ export async function crearPedido(
 }
 
 export async function buscarPedido(id: string): Promise<Pedido | null> {
-  const { rows } = await db.query<ItemPedido & { estado: string }>(
-    `SELECT pe.estado, pr.nombre, pr.unidad, i.cantidad,
+  const { rows } = await db.query<ItemPedido & Omit<Pedido, "id" | "items">>(
+    `SELECT pe.estado, pe.orden_mp AS "ordenMp", pe.checkout_url AS "checkoutUrl",
+            pr.nombre, pr.unidad, i.cantidad,
             i.precio_centavos AS "precioCentavos"
        FROM pedidos pe
        JOIN items_pedido i ON i.pedido_id = pe.id
@@ -94,5 +101,6 @@ export async function buscarPedido(id: string): Promise<Pedido | null> {
     [id],
   );
   if (rows.length === 0) return null;
-  return { id, estado: rows[0].estado, items: rows };
+  const { estado, ordenMp, checkoutUrl } = rows[0];
+  return { id, estado, ordenMp, checkoutUrl, items: rows };
 }

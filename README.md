@@ -8,7 +8,7 @@ Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScri
 - [x] Catálogo desde PostgreSQL
 - [x] Carrito
 - [x] Pedidos y control de stock
-- [ ] Pago con Mercado Pago (modo prueba)
+- [x] Pago con Mercado Pago (Checkout Pro, API de Orders)
 
 ## Cómo correrla
 
@@ -33,3 +33,15 @@ Abrí http://localhost:3000
 | `npm run test:db` | Corre los tests de pedidos contra PostgreSQL, en un esquema aparte |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Compila para producción |
+
+## Probar los pagos
+
+1. En Mercado Pago, creá una aplicación de prueba con Checkout Pro y copiá su Access Token en `MP_ACCESS_TOKEN`.
+2. Pagá con el email del comprador de prueba (`test_user_...@testuser.com`), no con el tuyo.
+3. En local, al terminar volvé a la tienda y tocá "Ya pagué, verificar".
+
+Para recibir webhooks hace falta una dirección pública. Con la tienda publicada:
+
+1. Poné esa dirección en `APP_URL`.
+2. En la configuración de Webhooks de la aplicación, registrá `<APP_URL>/api/mercadopago/webhook` con el evento **Order**.
+3. Copiá la clave secreta en `MP_WEBHOOK_SECRET`.

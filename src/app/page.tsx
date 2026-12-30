@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { TarjetaProducto } from "@/components/tarjeta-producto";
+import { liberarVencidos } from "@/lib/pagos";
 import { listarProductos } from "@/lib/productos";
 
 const grilla =
@@ -9,6 +10,7 @@ const grilla =
 // Server Component: corre en el servidor y consulta la base directamente.
 async function Catalogo() {
   await connection(); // El stock cambia: consultar en cada visita, no en el build.
+  await liberarVencidos(); // Devuelve el stock de los pedidos que nadie pagó.
   const productos = await listarProductos();
 
   if (productos.length === 0) return <p>Todavía no hay productos cargados.</p>;

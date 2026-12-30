@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FormularioPago } from "@/components/formulario-pago";
 import { formatearPrecio } from "@/lib/precio";
 import { buscarPedido, esUuid } from "@/lib/pedidos";
 
@@ -10,9 +11,10 @@ export const metadata: Metadata = { title: "Tu pedido | CapyMarket" };
 type Props = { params: Promise<{ id: string }> };
 
 const ESTADOS: Record<string, string> = {
-  pendiente: "Reservamos tus productos. Falta el pago.",
+  pendiente: "Reservamos tus productos por una hora. Falta el pago.",
   pagado: "El pago está confirmado.",
-  cancelado: "Este pedido fue cancelado.",
+  cancelado: "Este pedido se canceló porque no se completó el pago.",
+  a_devolver: "Tu pago llegó cuando la reserva ya había vencido. Te vamos a devolver el dinero.",
 };
 
 async function Detalle({ params }: Props) {
@@ -47,6 +49,13 @@ async function Detalle({ params }: Props) {
         <span>Total</span>
         <span className="tabular-nums">{formatearPrecio(total)}</span>
       </p>
+      {pedido.estado === "pendiente" && <FormularioPago pedidoId={id} />}
+      {pedido.estado === "pendiente" && pedido.ordenMp && (
+        // <a> y no <Link>: Link precarga, y esta dirección consulta a Mercado Pago.
+        <a href={`/pedidos/${id}/volver`} className="mt-4 block w-fit underline">
+          Ya pagué, verificar
+        </a>
+      )}
     </>
   );
 }

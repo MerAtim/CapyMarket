@@ -17,7 +17,7 @@ const PRECIO = 1000;
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pedidos CASCADE");
   await db.query("CREATE SCHEMA prueba_pedidos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
