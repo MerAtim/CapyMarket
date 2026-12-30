@@ -48,9 +48,10 @@ afterAll(async () => {
   await db.end();
 });
 
+// Mercado Pago manda el id en mayúsculas en la URL, pero lo firma en minúsculas.
 function notificar(clave = CLAVE, ordenId = "ORD1") {
   const v1 = createHmac("sha256", clave)
-    .update(`id:${ordenId};request-id:req1;ts:1700000000;`)
+    .update(`id:${ordenId.toLowerCase()};request-id:req1;ts:1700000000;`)
     .digest("hex");
   return POST(
     new Request(`http://tienda/api?data.id=${ordenId}&type=order`, {
