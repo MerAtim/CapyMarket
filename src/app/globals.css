@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-hoja: #3c6b1f;
+  --color-tinta: #2e1d10;
+  --color-suave: #6b5646;
+  --color-borde: #e6e2de;
+}
+
+body {
+  background: #fff;
+  color: var(--color-tinta);
+}

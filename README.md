@@ -1,22 +1,34 @@
-# 🛍️ CapyMarket
+# CapyMarket
 
-**CapyMarket** es un e-commerce básico con integración de [MercadoPago](https://www.mercadopago.com.ar/) para pagos en línea. Ideal como base para proyectos de venta digital, prototipos o aprendizaje.
+Tienda online de fruta, frutos secos y huevos, hecha con Next.js, TypeScript, Tailwind y PostgreSQL.
+Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScript y Express.
 
----
+## Estado
 
-## 🚀 Características
+- [x] Catálogo desde PostgreSQL
+- [ ] Carrito
+- [ ] Pedidos y control de stock
+- [ ] Pago con Mercado Pago (modo prueba)
 
-- 🧩 Frontend simple con HTML, CSS y JS
-- 🛒 Backend en Express con integración de MercadoPago
-- 🔐 Seguridad mejorada con variables de entorno
-- 🔄 Redirecciones personalizadas según el estado del pago
-- 📦 Estructura modular para escalar fácilmente
+## Cómo correrla
 
----
-
-## 📦 Instalación
+Necesitás Node 22 o superior y Docker.
 
 ```bash
-https://github.com/MerAtim/CapyMarket.git
-cd CapyMarket
 npm install
+cp .env.example .env.local
+docker compose up -d
+npm run db:migrar
+npm run dev
+```
+
+Abrí http://localhost:3000
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm run db:migrar` | Aplica las migraciones SQL pendientes |
+| `npm test` | Corre los tests |
+| `npm run lint` | Revisa el código |
+| `npm run build` | Compila para producción |
