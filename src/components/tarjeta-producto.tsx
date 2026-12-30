@@ -1,12 +1,13 @@
 import Image from "next/image";
 import type { Producto } from "@/lib/productos";
 import { formatearPrecio } from "@/lib/precio";
+import { BotonAgregar } from "./boton-agregar";
 
 export function TarjetaProducto({ producto }: { producto: Producto }) {
   const agotado = producto.stock === 0;
 
   return (
-    <li className={agotado ? "opacity-60" : undefined}>
+    <li className={`flex flex-col ${agotado ? "opacity-60" : ""}`}>
       <Image
         src={producto.imagen}
         alt=""
@@ -24,6 +25,7 @@ export function TarjetaProducto({ producto }: { producto: Producto }) {
       {!agotado && producto.stock <= 20 && (
         <p className="font-semibold text-hoja">Quedan {producto.stock}</p>
       )}
+      {!agotado && <BotonAgregar id={producto.id} nombre={producto.nombre} />}
     </li>
   );
 }

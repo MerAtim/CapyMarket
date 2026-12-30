@@ -10,11 +10,20 @@ export type Producto = {
   imagen: string;
 };
 
+const COLUMNAS = `id, nombre, unidad, precio_centavos AS "precioCentavos", stock, imagen`;
+
 export async function listarProductos(): Promise<Producto[]> {
   const { rows } = await db.query<Producto>(
-    `SELECT id, nombre, unidad, precio_centavos AS "precioCentavos", stock, imagen
-       FROM productos
-      ORDER BY nombre`,
+    `SELECT ${COLUMNAS} FROM productos ORDER BY nombre`,
+  );
+  return rows;
+}
+
+export async function buscarProductos(ids: number[]): Promise<Producto[]> {
+  // $1 viaja separado del SQL: así se evita la inyección SQL.
+  const { rows } = await db.query<Producto>(
+    `SELECT ${COLUMNAS} FROM productos WHERE id = ANY($1::int[]) ORDER BY nombre`,
+    [ids],
   );
   return rows;
 }

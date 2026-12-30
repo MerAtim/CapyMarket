@@ -6,7 +6,7 @@ Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScri
 ## Estado
 
 - [x] Catálogo desde PostgreSQL
-- [ ] Carrito
+- [x] Carrito
 - [ ] Pedidos y control de stock
 - [ ] Pago con Mercado Pago (modo prueba)
 
