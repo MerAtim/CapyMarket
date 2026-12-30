@@ -1,22 +1,47 @@
-# 🛍️ CapyMarket
+# CapyMarket
 
-**CapyMarket** es un e-commerce básico con integración de [MercadoPago](https://www.mercadopago.com.ar/) para pagos en línea. Ideal como base para proyectos de venta digital, prototipos o aprendizaje.
+Tienda online de fruta, frutos secos y huevos, hecha con Next.js, TypeScript, Tailwind y PostgreSQL.
+Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScript y Express.
 
----
+## Estado
 
-## 🚀 Características
+- [x] Catálogo desde PostgreSQL
+- [x] Carrito
+- [x] Pedidos y control de stock
+- [x] Pago con Mercado Pago (Checkout Pro, API de Orders)
 
-- 🧩 Frontend simple con HTML, CSS y JS
-- 🛒 Backend en Express con integración de MercadoPago
-- 🔐 Seguridad mejorada con variables de entorno
-- 🔄 Redirecciones personalizadas según el estado del pago
-- 📦 Estructura modular para escalar fácilmente
+## Cómo correrla
 
----
-
-## 📦 Instalación
+Necesitás Node 22 o superior y Docker.
 
 ```bash
-https://github.com/MerAtim/CapyMarket.git
-cd CapyMarket
 npm install
+cp .env.example .env.local
+docker compose up -d
+npm run db:migrar
+npm run dev
+```
+
+Abrí http://localhost:3000
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm run db:migrar` | Aplica las migraciones SQL pendientes |
+| `npm test` | Corre los tests rápidos, sin base |
+| `npm run test:db` | Corre los tests de pedidos contra PostgreSQL, en un esquema aparte |
+| `npm run lint` | Revisa el código |
+| `npm run build` | Compila para producción |
+
+## Probar los pagos
+
+1. En Mercado Pago, creá una aplicación de prueba con Checkout Pro y copiá su Access Token en `MP_ACCESS_TOKEN`.
+2. Pagá con el email del comprador de prueba (`test_user_...@testuser.com`), no con el tuyo.
+3. En local, al terminar volvé a la tienda y tocá "Ya pagué, verificar".
+
+Para recibir webhooks hace falta una dirección pública. Con la tienda publicada:
+
+1. Poné esa dirección en `APP_URL`.
+2. En la configuración de Webhooks de la aplicación, registrá `<APP_URL>/api/mercadopago/webhook` con el evento **Order**.
+3. Copiá la clave secreta en `MP_WEBHOOK_SECRET`.
