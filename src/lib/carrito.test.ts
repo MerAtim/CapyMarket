@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { contarUnidades, esIdValido, leerCarrito, ponerCantidad } from "./carrito";
+import {
+  armarLineas,
+  calcularTotal,
+  esIdValido,
+  leerCarrito,
+  ponerCantidad,
+  sumarUnidades,
+} from "./carrito";
 
 describe("leerCarrito", () => {
   test("lee un carrito válido", () => {
@@ -33,8 +40,16 @@ describe("ponerCantidad", () => {
   });
 });
 
-test("contarUnidades suma todas las cantidades", () => {
-  expect(contarUnidades({ 1: 2, 5: 3 })).toBe(5);
+test("las líneas, las unidades y el total se ajustan al stock", () => {
+  const productos = [
+    { id: 1, stock: 2, precioCentavos: 1000 },
+    { id: 2, stock: 9, precioCentavos: 500 },
+  ];
+  const lineas = armarLineas({ 1: 5, 2: 3 }, productos);
+
+  expect(lineas.map((l) => [l.pedida, l.cantidad])).toEqual([[5, 2], [3, 3]]);
+  expect(sumarUnidades(lineas)).toBe(5);
+  expect(calcularTotal(lineas)).toBe(3500);
 });
 
 test("esIdValido rechaza lo que no es un id", () => {

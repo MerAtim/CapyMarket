@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.db.test.ts\" --exclude \"**/node_modules/**\"",
     "db:migrar": "node --env-file=.env.local db/migrar.mjs",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:db": "node --env-file=.env.local node_modules/vitest/vitest.mjs run .db.test"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",

@@ -7,7 +7,7 @@ Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScri
 
 - [x] Catálogo desde PostgreSQL
 - [x] Carrito
-- [ ] Pedidos y control de stock
+- [x] Pedidos y control de stock
 - [ ] Pago con Mercado Pago (modo prueba)
 
 ## Cómo correrla
@@ -29,6 +29,7 @@ Abrí http://localhost:3000
 | Comando | Qué hace |
 |---|---|
 | `npm run db:migrar` | Aplica las migraciones SQL pendientes |
-| `npm test` | Corre los tests |
+| `npm test` | Corre los tests rápidos, sin base |
+| `npm run test:db` | Corre los tests de pedidos contra PostgreSQL, en un esquema aparte |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Compila para producción |

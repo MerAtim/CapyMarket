@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { contarUnidades } from "@/lib/carrito";
-import { obtenerCarrito } from "@/lib/cookie-carrito";
+import { sumarUnidades } from "@/lib/carrito";
+import { obtenerLineas } from "@/lib/lineas-carrito";
 
 async function Unidades() {
-  return <> ({contarUnidades(await obtenerCarrito())})</>;
+  return <> ({sumarUnidades(await obtenerLineas())})</>;
 }
 
 export function Encabezado() {

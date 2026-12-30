@@ -20,6 +20,7 @@ export async function listarProductos(): Promise<Producto[]> {
 }
 
 export async function buscarProductos(ids: number[]): Promise<Producto[]> {
+  if (ids.length === 0) return [];
   // $1 viaja separado del SQL: así se evita la inyección SQL.
   const { rows } = await db.query<Producto>(
     `SELECT ${COLUMNAS} FROM productos WHERE id = ANY($1::int[]) ORDER BY nombre`,

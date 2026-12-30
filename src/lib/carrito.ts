@@ -42,6 +42,25 @@ export function ponerCantidad(
   return nuevo;
 }
 
-export function contarUnidades(carrito: Carrito): number {
-  return Object.values(carrito).reduce((total, cantidad) => total + cantidad, 0);
+export type Linea<P> = { producto: P; pedida: number; cantidad: number };
+
+/** Cruza el carrito con los productos de la base y ajusta cada cantidad al stock. */
+export function armarLineas<P extends { id: number; stock: number }>(
+  carrito: Carrito,
+  productos: P[],
+): Linea<P>[] {
+  return productos.map((producto) => {
+    const pedida = carrito[producto.id] ?? 0;
+    return { producto, pedida, cantidad: Math.min(pedida, producto.stock) };
+  });
+}
+
+export function sumarUnidades(lineas: { cantidad: number }[]): number {
+  return lineas.reduce((suma, linea) => suma + linea.cantidad, 0);
+}
+
+export function calcularTotal(
+  lineas: { cantidad: number; producto: { precioCentavos: number } }[],
+): number {
+  return lineas.reduce((suma, l) => suma + l.cantidad * l.producto.precioCentavos, 0);
 }

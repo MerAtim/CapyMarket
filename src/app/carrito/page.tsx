@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BotonComprar } from "@/components/boton-comprar";
 import { quitarDelCarrito, sumarAlCarrito } from "@/lib/acciones-carrito";
-import { obtenerCarrito } from "@/lib/cookie-carrito";
+import { calcularTotal, type Linea, sumarUnidades } from "@/lib/carrito";
+import { obtenerLineas } from "@/lib/lineas-carrito";
 import { formatearPrecio } from "@/lib/precio";
-import { buscarProductos, type Producto } from "@/lib/productos";
+import type { Producto } from "@/lib/productos";
 
 export const metadata: Metadata = { title: "Tu carrito | CapyMarket" };
 
 const botonCantidad =
   "size-11 rounded-lg border border-suave text-xl font-semibold disabled:opacity-40";
 
-function Renglon({ producto, pedida }: { producto: Producto; pedida: number }) {
+function Renglon({ producto, pedida, cantidad }: Linea<Producto>) {
   const { id, nombre, stock } = producto;
-  const cantidad = Math.min(pedida, stock);
 
   // Acción propia del renglón: descarta el mensaje, porque un form espera void.
   async function cambiar(unidades: 1 | -1) {
@@ -78,10 +79,9 @@ function Renglon({ producto, pedida }: { producto: Producto; pedida: number }) {
 }
 
 async function Contenido() {
-  const carrito = await obtenerCarrito();
-  const productos = await buscarProductos(Object.keys(carrito).map(Number));
+  const lineas = await obtenerLineas();
 
-  if (productos.length === 0) {
+  if (lineas.length === 0) {
     return (
       <p className="mt-4">
         Está vacío.{" "}
@@ -92,22 +92,22 @@ async function Contenido() {
     );
   }
 
-  const total = productos.reduce(
-    (suma, p) => suma + p.precioCentavos * Math.min(carrito[p.id], p.stock),
-    0,
-  );
+  const total = calcularTotal(lineas);
 
   return (
     <>
       <ul className="mt-2">
-        {productos.map((p) => (
-          <Renglon key={p.id} producto={p} pedida={carrito[p.id]} />
+        {lineas.map((linea) => (
+          <Renglon key={linea.producto.id} {...linea} />
         ))}
       </ul>
       <p className="mt-6 flex justify-between text-2xl font-bold">
         <span>Total</span>
         <span className="tabular-nums">{formatearPrecio(total)}</span>
       </p>
+      {sumarUnidades(lineas) > 0 && (
+        <BotonComprar pedidoId={crypto.randomUUID()} totalVisto={total} />
+      )}
     </>
   );
 }
