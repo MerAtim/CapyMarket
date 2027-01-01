@@ -38,6 +38,22 @@ Abrí http://localhost:3000
 | `npm run lint` | Revisa el código |
 | `npm run build` | Compila para producción |
 
+## Bases de datos
+
+| Entorno | Base | Migraciones |
+|---|---|---|
+| Local | PostgreSQL en Docker | `npm run db:migrar` |
+| Versión de prueba (preview) | Una copia propia en Neon | Solas, al compilar en Vercel |
+| Producción | La principal en Neon | A mano, antes de mergear el código que las necesita |
+
+Para producción, con las variables de Neon en `.env.nube` (Git lo ignora):
+
+```bash
+node --env-file=.env.nube db/migrar.mjs
+```
+
+Si una versión de prueba recibe la base de producción, la compilación se corta.
+
 ## Probar los pagos
 
 1. En Mercado Pago, creá una aplicación de prueba con Checkout Pro y copiá su Access Token en `MP_ACCESS_TOKEN`.
