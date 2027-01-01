@@ -3,6 +3,10 @@
 Tienda online de fruta, frutos secos y huevos, hecha con Next.js, TypeScript, Tailwind y PostgreSQL.
 Reescritura de un proyecto académico de la UTN, originalmente en HTML, JavaScript y Express.
 
+**[Ver la tienda online](https://capymarketnext.vercel.app)**
+
+Es una demostración: los pagos usan el modo de prueba de Mercado Pago y no se entregan productos.
+
 ## Estado
 
 - [x] Catálogo desde PostgreSQL
