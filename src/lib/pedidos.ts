@@ -3,6 +3,9 @@ import { db } from "./db";
 
 export type ItemAComprar = { productoId: number; cantidad: number };
 
+/** A quién y adónde llevar el pedido. Son datos personales: buscarPedido no los devuelve. */
+export type Entrega = { nombre: string; telefono: string; direccion: string };
+
 export type ItemPedido = {
   nombre: string;
   unidad: string;
@@ -37,6 +40,7 @@ export async function crearPedido(
   items: ItemAComprar[],
   totalVisto: number,
   origen: string,
+  entrega: Entrega | null, // null hasta que exista el formulario (issue #8).
 ): Promise<"creado" | "cambio" | "limite"> {
   const cliente = await db.connect(); // La transacción necesita una sola conexión.
   try {
@@ -46,8 +50,9 @@ export async function crearPedido(
 
     // El id viene del formulario. Un doble clic manda el mismo id y no compra dos veces.
     const nuevo = await cliente.query(
-      "INSERT INTO pedidos (id, origen) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-      [id, origen],
+      `INSERT INTO pedidos (id, origen, nombre, telefono, direccion)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
+      [id, origen, entrega?.nombre, entrega?.telefono, entrega?.direccion],
     );
     if (nuevo.rowCount === 0) {
       await cliente.query("ROLLBACK");
