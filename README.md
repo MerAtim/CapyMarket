@@ -49,3 +49,7 @@ Para recibir webhooks hace falta una dirección pública. Con la tienda publicad
 1. Poné esa dirección en `APP_URL`.
 2. En la configuración de Webhooks de la aplicación, registrá `<APP_URL>/api/mercadopago/webhook` con el evento **Order**.
 3. Copiá la clave secreta en `MP_WEBHOOK_SECRET`.
+
+## Uso de IA
+
+Desarrollado con asistencia de Claude Code (IA). Las decisiones, la revisión y las pruebas de pago son mías.
