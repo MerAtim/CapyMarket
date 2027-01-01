@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BotonComprar } from "@/components/boton-comprar";
 import { quitarDelCarrito, sumarAlCarrito } from "@/lib/acciones-carrito";
-import { calcularTotal, type Linea, sumarUnidades } from "@/lib/carrito";
+import { calcularTotal, type Linea, MAXIMO_POR_PRODUCTO, sumarUnidades, topeDe } from "@/lib/carrito";
 import { obtenerLineas } from "@/lib/lineas-carrito";
 import { formatearPrecio } from "@/lib/precio";
 import type { Producto } from "@/lib/productos";
@@ -47,6 +47,9 @@ function Renglon({ producto, pedida, cantidad }: Linea<Producto>) {
             {stock === 0 ? "Se quedó sin stock" : `Solo quedan ${stock}`}
           </p>
         )}
+        {stock > MAXIMO_POR_PRODUCTO && cantidad === MAXIMO_POR_PRODUCTO && (
+          <p className="text-suave">Máximo {MAXIMO_POR_PRODUCTO} por pedido</p>
+        )}
         <div className="mt-3 flex items-center gap-3">
           {stock > 0 && (
             <>
@@ -59,7 +62,7 @@ function Renglon({ producto, pedida, cantidad }: Linea<Producto>) {
               <form action={cambiar.bind(null, 1)}>
                 <button
                   className={botonCantidad}
-                  disabled={cantidad >= stock}
+                  disabled={cantidad >= topeDe(stock)}
                   aria-label={`Sumar uno: ${nombre}`}
                 >
                   +

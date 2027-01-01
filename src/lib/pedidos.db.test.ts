@@ -10,14 +10,15 @@ vi.hoisted(() => {
 });
 
 import { db } from "./db";
-import { buscarPedido, crearPedido } from "./pedidos";
+import { buscarPedido, crearPedido, MAXIMO_PENDIENTES } from "./pedidos";
 
 const PRECIO = 1000;
+const ORIGEN = "203.0.113.7";
 
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pedidos CASCADE");
   await db.query("CREATE SCHEMA prueba_pedidos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
@@ -48,8 +49,8 @@ async function cantidadDePedidos() {
 
 test("20 personas compran la última unidad a la vez: gana una sola", async () => {
   const resultados = await Promise.all(
-    Array.from({ length: 20 }, () =>
-      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO),
+    Array.from({ length: 20 }, (_, i) =>
+      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO, `origen-${i}`),
     ),
   );
   expect(resultados.filter((r) => r === "creado")).toHaveLength(1);
@@ -62,29 +63,53 @@ test("si falta un producto, no se descuenta ninguno", async () => {
     { productoId: 1, cantidad: 2 },
     { productoId: 2, cantidad: 3 },
   ];
-  expect(await crearPedido(randomUUID(), items, 5 * PRECIO)).toBe("cambio");
-  expect(await crearPedido(randomUUID(), [...items].reverse(), 5 * PRECIO)).toBe("cambio");
+  expect(await crearPedido(randomUUID(), items, 5 * PRECIO, ORIGEN)).toBe("cambio");
+  expect(await crearPedido(randomUUID(), [...items].reverse(), 5 * PRECIO, ORIGEN)).toBe("cambio");
   expect(await stocks()).toEqual([1, 10]);
   expect(await cantidadDePedidos()).toBe(0);
 });
 
 test("un doble clic crea un solo pedido", async () => {
   const id = randomUUID();
-  const comprar = () => crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO);
+  const comprar = () => crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ORIGEN);
   expect(await Promise.all([comprar(), comprar()])).toEqual(["creado", "creado"]);
   expect(await stocks()).toEqual([1, 9]);
 });
 
 test("si el precio cambió, no cobra un total distinto del que se vio", async () => {
   await db.query("UPDATE productos SET precio_centavos = 9999 WHERE id = 2");
-  const resultado = await crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO);
+  const resultado = await crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, ORIGEN);
   expect(resultado).toBe("cambio");
   expect(await stocks()).toEqual([1, 10]);
 });
 
 test("el pedido conserva el precio del momento de la compra", async () => {
   const id = randomUUID();
-  await crearPedido(id, [{ productoId: 2, cantidad: 2 }], 2 * PRECIO);
+  await crearPedido(id, [{ productoId: 2, cantidad: 2 }], 2 * PRECIO, ORIGEN);
   await db.query("UPDATE productos SET precio_centavos = 9999");
   expect((await buscarPedido(id))?.items[0].precioCentavos).toBe(PRECIO);
+});
+
+const pedirUno = (origen: string) =>
+  crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, origen);
+
+test("una conexión no supera el límite de pedidos sin pagar, ni mandándolos a la vez", async () => {
+  const resultados = await Promise.all(
+    Array.from({ length: MAXIMO_PENDIENTES + 4 }, () => pedirUno(ORIGEN)),
+  );
+  expect(resultados.filter((r) => r === "creado")).toHaveLength(MAXIMO_PENDIENTES);
+  expect(resultados.filter((r) => r === "limite")).toHaveLength(4);
+  expect(await stocks()).toEqual([1, 10 - MAXIMO_PENDIENTES]);
+  expect(await pedirUno("198.51.100.1")).toBe("creado"); // Otra conexión compra igual.
+});
+
+test("los pedidos pagados o vencidos no cuentan para el límite", async () => {
+  for (let i = 0; i < MAXIMO_PENDIENTES; i++) await pedirUno(ORIGEN);
+  expect(await pedirUno(ORIGEN)).toBe("limite");
+
+  await db.query("UPDATE pedidos SET estado = 'pagado'");
+  expect(await pedirUno(ORIGEN)).toBe("creado");
+
+  await db.query("UPDATE pedidos SET estado = 'pendiente', creado = now() - interval '61 minutes'");
+  expect(await pedirUno(ORIGEN)).toBe("creado");
 });

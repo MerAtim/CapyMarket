@@ -23,7 +23,7 @@ let pedidoId: string;
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pagos CASCADE");
   await db.query("CREATE SCHEMA prueba_pagos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
@@ -39,7 +39,7 @@ beforeEach(async () => {
      VALUES ('a', 'A', 'u', 1000, 10, '')`,
   );
   pedidoId = randomUUID();
-  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000);
+  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000, "203.0.113.7");
   await iniciarPago(pedidoId, "a@b.com");
 });
 
@@ -110,6 +110,18 @@ test("un pago que llega después de cancelar queda para devolver", async () => {
   await notificar();
   await notificar();
   expect(await situacion()).toEqual(["a_devolver", 10]);
+});
+
+test("al pagar o cancelar se borra la IP del comprador", async () => {
+  const origen = async () => (await db.query("SELECT origen FROM pedidos")).rows[0].origen;
+  expect(await origen()).toBe("203.0.113.7");
+  responde("processed", "accredited");
+  await notificar();
+  expect(await origen()).toBeNull();
+
+  await db.query("UPDATE pedidos SET estado = 'pendiente', origen = 'x'");
+  await cancelarPedido(pedidoId);
+  expect(await origen()).toBeNull();
 });
 
 test("ignora una order que no es de la tienda", async () => {

@@ -35,7 +35,8 @@ export async function verificarOrden(ordenId: string): Promise<void> {
   if (estado === "processed" && detalle === "accredited") {
     await db.query(
       `UPDATE pedidos
-          SET estado = CASE estado WHEN 'pendiente' THEN 'pagado' ELSE 'a_devolver' END
+          SET estado = CASE estado WHEN 'pendiente' THEN 'pagado' ELSE 'a_devolver' END,
+              origen = NULL
         WHERE orden_mp = $1 AND estado IN ('pendiente', 'cancelado')`,
       [ordenId],
     );
@@ -50,7 +51,7 @@ export async function cancelarPedido(id: string): Promise<void> {
   try {
     await cliente.query("BEGIN");
     const { rowCount } = await cliente.query(
-      "UPDATE pedidos SET estado = 'cancelado' WHERE id = $1 AND estado = 'pendiente'",
+      "UPDATE pedidos SET estado = 'cancelado', origen = NULL WHERE id = $1 AND estado = 'pendiente'",
       [id],
     );
     // Si ya estaba pagado o cancelado, el stock no se toca.

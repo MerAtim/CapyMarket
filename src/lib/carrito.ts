@@ -4,6 +4,14 @@ export type Carrito = Record<number, number>;
 
 const ID_MAXIMO = 2_147_483_647; // Tope de INTEGER en PostgreSQL.
 
+/** Evita que un solo pedido reserve todo el stock. */
+export const MAXIMO_POR_PRODUCTO = 10;
+
+/** Cuántas unidades se pueden pedir: lo que haya, hasta el máximo. */
+export function topeDe(stock: number): number {
+  return Math.min(stock, MAXIMO_POR_PRODUCTO);
+}
+
 export function esIdValido(id: unknown): id is number {
   return Number.isInteger(id) && Number(id) > 0 && Number(id) <= ID_MAXIMO;
 }
@@ -28,7 +36,7 @@ export function leerCarrito(texto: string | undefined): Carrito {
   return carrito;
 }
 
-/** Devuelve un carrito nuevo, con la cantidad entre 0 y el stock. Con 0 lo quita. */
+/** Devuelve un carrito nuevo, con la cantidad entre 0 y el tope. Con 0 lo quita. */
 export function ponerCantidad(
   carrito: Carrito,
   id: number,
@@ -36,7 +44,7 @@ export function ponerCantidad(
   stock: number,
 ): Carrito {
   const nuevo = { ...carrito };
-  const final = Math.min(cantidad, stock);
+  const final = Math.min(cantidad, topeDe(stock));
   if (final > 0) nuevo[id] = final;
   else delete nuevo[id];
   return nuevo;
@@ -44,14 +52,14 @@ export function ponerCantidad(
 
 export type Linea<P> = { producto: P; pedida: number; cantidad: number };
 
-/** Cruza el carrito con los productos de la base y ajusta cada cantidad al stock. */
+/** Cruza el carrito con los productos de la base y ajusta cada cantidad al tope. */
 export function armarLineas<P extends { id: number; stock: number }>(
   carrito: Carrito,
   productos: P[],
 ): Linea<P>[] {
   return productos.map((producto) => {
     const pedida = carrito[producto.id] ?? 0;
-    return { producto, pedida, cantidad: Math.min(pedida, producto.stock) };
+    return { producto, pedida, cantidad: Math.min(pedida, topeDe(producto.stock)) };
   });
 }
 
