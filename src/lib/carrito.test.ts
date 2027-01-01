@@ -4,6 +4,7 @@ import {
   calcularTotal,
   esIdValido,
   leerCarrito,
+  MAXIMO_POR_PRODUCTO,
   ponerCantidad,
   sumarUnidades,
 } from "./carrito";
@@ -26,7 +27,11 @@ describe("leerCarrito", () => {
 
 describe("ponerCantidad", () => {
   test("no supera el stock", () => {
-    expect(ponerCantidad({}, 1, 15, 10)).toEqual({ 1: 10 });
+    expect(ponerCantidad({}, 1, 15, 4)).toEqual({ 1: 4 });
+  });
+
+  test("no supera el máximo por producto aunque haya stock", () => {
+    expect(ponerCantidad({}, 1, 4000, 4000)).toEqual({ 1: MAXIMO_POR_PRODUCTO });
   });
 
   test("con cero quita el producto", () => {
@@ -50,6 +55,11 @@ test("las líneas, las unidades y el total se ajustan al stock", () => {
   expect(lineas.map((l) => [l.pedida, l.cantidad])).toEqual([[5, 2], [3, 3]]);
   expect(sumarUnidades(lineas)).toBe(5);
   expect(calcularTotal(lineas)).toBe(3500);
+});
+
+test("una cookie editada a mano no supera el máximo por producto", () => {
+  const [linea] = armarLineas({ 1: 4000 }, [{ id: 1, stock: 4000 }]);
+  expect(linea.cantidad).toBe(MAXIMO_POR_PRODUCTO);
 });
 
 test("esIdValido rechaza lo que no es un id", () => {

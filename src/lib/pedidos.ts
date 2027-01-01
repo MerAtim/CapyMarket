@@ -18,6 +18,9 @@ export type Pedido = {
   items: ItemPedido[];
 };
 
+/** Pedidos sin pagar que puede tener a la vez una misma conexión. */
+export const MAXIMO_PENDIENTES = 5;
+
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function esUuid(valor: unknown): valor is string {
@@ -27,24 +30,38 @@ export function esUuid(valor: unknown): valor is string {
 /**
  * Descuenta el stock y crea el pedido: todo o nada.
  * "cambio" significa que el stock o el precio ya no son los que vio la persona.
+ * "limite" significa que ese origen ya tiene demasiados pedidos sin pagar.
  */
 export async function crearPedido(
   id: string,
   items: ItemAComprar[],
   totalVisto: number,
-): Promise<"creado" | "cambio"> {
+  origen: string,
+): Promise<"creado" | "cambio" | "limite"> {
   const cliente = await db.connect(); // La transacción necesita una sola conexión.
   try {
     await cliente.query("BEGIN");
+    // Los pedidos de un mismo origen pasan de a uno: si no, varios a la vez evitan el límite.
+    await cliente.query("SELECT pg_advisory_xact_lock(hashtext($1))", [origen]);
 
     // El id viene del formulario. Un doble clic manda el mismo id y no compra dos veces.
     const nuevo = await cliente.query(
-      "INSERT INTO pedidos (id) VALUES ($1) ON CONFLICT (id) DO NOTHING",
-      [id],
+      "INSERT INTO pedidos (id, origen) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
+      [id, origen],
     );
     if (nuevo.rowCount === 0) {
       await cliente.query("ROLLBACK");
       return "creado";
+    }
+
+    const pendientes = await cliente.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pedidos
+        WHERE estado = 'pendiente' AND origen = $1 AND creado > now() - interval '1 hour'`,
+      [origen],
+    );
+    if (pendientes.rows[0].n > MAXIMO_PENDIENTES) { // Ya cuenta el que acabamos de insertar.
+      await cliente.query("ROLLBACK");
+      return "limite";
     }
 
     let total = 0;
