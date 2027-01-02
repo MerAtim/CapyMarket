@@ -39,7 +39,11 @@ beforeEach(async () => {
      VALUES ('a', 'A', 'u', 1000, 10, '')`,
   );
   pedidoId = randomUUID();
-  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000, "203.0.113.7", null);
+  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000, "203.0.113.7", {
+    nombre: "Ana Prueba",
+    telefono: "11 5555-0000",
+    direccion: "Calle Falsa 123",
+  });
   await iniciarPago(pedidoId, "a@b.com");
 });
 

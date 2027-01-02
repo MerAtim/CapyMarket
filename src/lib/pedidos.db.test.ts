@@ -51,7 +51,7 @@ async function cantidadDePedidos() {
 test("20 personas compran la última unidad a la vez: gana una sola", async () => {
   const resultados = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
-      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO, `origen-${i}`, null),
+      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO, `origen-${i}`, ENTREGA),
     ),
   );
   expect(resultados.filter((r) => r === "creado")).toHaveLength(1);
@@ -116,7 +116,7 @@ test("la base rechaza una entrega incompleta", async () => {
 });
 
 const pedirUno = (origen: string) =>
-  crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, origen, null);
+  crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, origen, ENTREGA);
 
 test("una conexión no supera el límite de pedidos sin pagar, ni mandándolos a la vez", async () => {
   const resultados = await Promise.all(

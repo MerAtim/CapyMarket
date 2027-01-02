@@ -1,10 +1,8 @@
 import "server-only";
 import { db } from "./db";
+import type { Entrega } from "./entrega";
 
 export type ItemAComprar = { productoId: number; cantidad: number };
-
-/** A quién y adónde llevar el pedido. Son datos personales: buscarPedido no los devuelve. */
-export type Entrega = { nombre: string; telefono: string; direccion: string };
 
 export type ItemPedido = {
   nombre: string;
@@ -40,7 +38,7 @@ export async function crearPedido(
   items: ItemAComprar[],
   totalVisto: number,
   origen: string,
-  entrega: Entrega | null, // null hasta que exista el formulario (issue #8).
+  entrega: Entrega,
 ): Promise<"creado" | "cambio" | "limite"> {
   const cliente = await db.connect(); // La transacción necesita una sola conexión.
   try {
@@ -52,7 +50,7 @@ export async function crearPedido(
     const nuevo = await cliente.query(
       `INSERT INTO pedidos (id, origen, nombre, telefono, direccion)
        VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
-      [id, origen, entrega?.nombre, entrega?.telefono, entrega?.direccion],
+      [id, origen, entrega.nombre, entrega.telefono, entrega.direccion],
     );
     if (nuevo.rowCount === 0) {
       await cliente.query("ROLLBACK");
@@ -110,6 +108,7 @@ export async function crearPedido(
   }
 }
 
+/** No devuelve los datos de entrega: la página del pedido la ve quien tenga el link. */
 export async function buscarPedido(id: string): Promise<Pedido | null> {
   const { rows } = await db.query<ItemPedido & Omit<Pedido, "id" | "items">>(
     `SELECT pe.estado, pe.orden_mp AS "ordenMp", pe.checkout_url AS "checkoutUrl",
