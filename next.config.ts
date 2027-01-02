@@ -12,8 +12,8 @@ const csp = [
   "img-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",
-  // Sin JavaScript, el formulario de pago redirige directo a Mercado Pago.
-  "form-action 'self' https://*.mercadopago.com https://*.mercadopago.com.ar",
+  // Sin JavaScript, los formularios de pago y de ingreso redirigen directo a estos sitios.
+  "form-action 'self' https://*.mercadopago.com https://*.mercadopago.com.ar https://github.com",
   "frame-ancestors 'none'", // Nadie puede meter la tienda dentro de otra página.
 ].join("; ");
 
