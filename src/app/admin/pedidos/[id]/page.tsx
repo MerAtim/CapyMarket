@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BotonAvanzar } from "@/components/boton-avanzar";
 import { exigirAdmin } from "@/lib/admin";
 import { formatearFecha } from "@/lib/fecha";
 import { esUuid } from "@/lib/pedidos";
-import { buscarDetalle, ESTADOS, esEstado } from "@/lib/pedidos-admin";
+import { buscarDetalle, ESTADOS, esEstado, siguienteDe } from "@/lib/pedidos-admin";
 import { formatearPrecio } from "@/lib/precio";
 
 type Props = { params: Promise<{ id: string }> };
@@ -34,6 +35,7 @@ async function Detalle({ params }: Props) {
           </>
         )}
       </dl>
+      <BotonAvanzar id={id} desde={estado} siguiente={siguienteDe(estado) ?? ""} />
 
       <h2 className="mt-8 text-2xl font-bold">Entrega</h2>
       {entrega ? (

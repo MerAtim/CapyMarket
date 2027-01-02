@@ -10,10 +10,24 @@ import { buscarPedido, type Pedido } from "./pedidos";
 export const ESTADOS = {
   pendiente: "Pendiente",
   pagado: "Pagado",
+  enviado: "Enviado",
+  entregado: "Entregado",
   cancelado: "Cancelado",
   a_devolver: "A devolver",
 } as const;
 export type Estado = keyof typeof ESTADOS;
+
+/** Los únicos cambios que se hacen a mano: de a un paso y siempre para adelante. */
+const SIGUIENTE = { pagado: "enviado", enviado: "entregado" } as const;
+type ConSiguiente = keyof typeof SIGUIENTE;
+
+export function tieneSiguiente(estado: unknown): estado is ConSiguiente {
+  return typeof estado === "string" && Object.hasOwn(SIGUIENTE, estado);
+}
+
+export function siguienteDe(estado: string): Estado | null {
+  return tieneSiguiente(estado) ? SIGUIENTE[estado] : null;
+}
 
 export const POR_PAGINA = 20;
 
@@ -69,4 +83,17 @@ export async function buscarDetalle(id: string): Promise<Detalle | null> {
   );
   const { creado, nombre, telefono, direccion } = rows[0];
   return { ...pedido, creado, entrega: nombre ? { nombre, telefono, direccion } : null };
+}
+
+/**
+ * Pasa el pedido al estado siguiente. Devuelve false si ya no estaba en "desde".
+ * Controla y cambia en un solo paso: con dos clics a la vez, avanza una sola vez.
+ */
+export async function avanzarPedido(id: string, desde: ConSiguiente): Promise<boolean> {
+  await exigirAdmin();
+  const { rowCount } = await db.query(
+    "UPDATE pedidos SET estado = $3 WHERE id = $1 AND estado = $2",
+    [id, desde, SIGUIENTE[desde]],
+  );
+  return rowCount === 1;
 }
