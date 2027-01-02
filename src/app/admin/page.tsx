@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NavAdmin } from "@/components/nav-admin";
 import { salir } from "@/lib/acciones-sesion";
 import { exigirAdmin } from "@/lib/admin";
 import { formatearFecha } from "@/lib/fecha";
@@ -109,6 +110,7 @@ export default function PaginaAdmin({ searchParams }: Props) {
   return (
     <>
       <h1 className="text-3xl font-bold">Administración</h1>
+      <NavAdmin actual="/admin" />
       <Suspense fallback={<p className="mt-2">Cargando…</p>}>
         <Panel searchParams={searchParams} />
       </Suspense>
