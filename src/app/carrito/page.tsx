@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BotonComprar } from "@/components/boton-comprar";
+import { FormularioCompra } from "@/components/formulario-compra";
 import { quitarDelCarrito, sumarAlCarrito } from "@/lib/acciones-carrito";
 import { calcularTotal, type Linea, MAXIMO_POR_PRODUCTO, sumarUnidades, topeDe } from "@/lib/carrito";
 import { obtenerLineas } from "@/lib/lineas-carrito";
@@ -109,7 +109,7 @@ async function Contenido() {
         <span className="tabular-nums">{formatearPrecio(total)}</span>
       </p>
       {sumarUnidades(lineas) > 0 && (
-        <BotonComprar pedidoId={crypto.randomUUID()} totalVisto={total} />
+        <FormularioCompra pedidoId={crypto.randomUUID()} totalVisto={total} />
       )}
     </>
   );
