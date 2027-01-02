@@ -19,6 +19,7 @@ const ESTADOS: Record<string, string> = {
   entregado: "Tu pedido fue entregado.",
   cancelado: "Este pedido se canceló porque no se completó el pago.",
   a_devolver: "Tu pago llegó cuando la reserva ya había vencido. Te vamos a devolver el dinero.",
+  devuelto: "Te devolvimos el dinero. Puede tardar unos días en aparecer en tu resumen.",
 };
 
 async function Detalle({ params }: Props) {

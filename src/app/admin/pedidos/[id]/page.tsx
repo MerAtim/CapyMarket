@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BotonAvanzar } from "@/components/boton-avanzar";
+import { BotonConfirmar } from "@/components/boton-confirmar";
+import { avanzar, devolver } from "@/lib/acciones-admin";
 import { exigirAdmin } from "@/lib/admin";
 import { formatearFecha } from "@/lib/fecha";
 import { esUuid } from "@/lib/pedidos";
@@ -19,6 +20,22 @@ async function Detalle({ params }: Props) {
   const { entrega, estado, items, ordenMp } = pedido;
   const total = items.reduce((suma, i) => suma + i.precioCentavos * i.cantidad, 0);
 
+  const siguiente = siguienteDe(estado);
+  let paso = null;
+  if (siguiente) {
+    paso = {
+      texto: `Marcar como ${siguiente}`,
+      pregunta: `¿Marcar como ${siguiente}? No se puede deshacer.`,
+      accion: avanzar.bind(null, id, estado),
+    };
+  } else if (estado === "a_devolver") {
+    paso = {
+      texto: "Devolver el dinero",
+      pregunta: `¿Devolver ${formatearPrecio(total)}? No se puede deshacer.`,
+      accion: devolver.bind(null, id),
+    };
+  }
+
   return (
     <>
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
@@ -35,7 +52,10 @@ async function Detalle({ params }: Props) {
           </>
         )}
       </dl>
-      <BotonAvanzar id={id} desde={estado} siguiente={siguienteDe(estado) ?? ""} />
+      {estado === "a_devolver" && (
+        <p className="mt-4">El pago llegó cuando la reserva ya había vencido.</p>
+      )}
+      <BotonConfirmar paso={paso} />
 
       <h2 className="mt-8 text-2xl font-bold">Entrega</h2>
       {entrega ? (

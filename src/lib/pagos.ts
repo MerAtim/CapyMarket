@@ -40,6 +40,12 @@ export async function verificarOrden(ordenId: string): Promise<void> {
         WHERE orden_mp = $1 AND estado IN ('pendiente', 'cancelado')`,
       [ordenId],
     );
+  } else if (detalle === "refunded") {
+    // Solo cierra lo que estaba por devolverse, se haya hecho desde el panel o en Mercado Pago.
+    await db.query(
+      "UPDATE pedidos SET estado = 'devuelto' WHERE orden_mp = $1 AND estado = 'a_devolver'",
+      [ordenId],
+    );
   } else if (estado === "canceled") {
     await cancelarPedido(rows[0].id);
   }
