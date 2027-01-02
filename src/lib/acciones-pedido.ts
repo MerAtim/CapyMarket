@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { guardarCarrito } from "./cookie-carrito";
+import { identificarComprador } from "./cookie-comprador";
 import { type Entrega, type ErroresEntrega, leerEntrega, revisarEntrega } from "./entrega";
 import { obtenerLineas } from "./lineas-carrito";
 import { leerOrigen } from "./origen";
@@ -37,7 +38,11 @@ export async function comprar(
   const origen = leerOrigen((await headers()).get("x-forwarded-for"));
   const resultado =
     items.length > 0
-      ? await crearPedido(pedidoId, items, totalVisto, origen, entrega)
+      ? await crearPedido(pedidoId, items, totalVisto, {
+          origen,
+          huella: await identificarComprador(),
+          entrega,
+        })
       : "cambio";
 
   if (resultado === "limite") {

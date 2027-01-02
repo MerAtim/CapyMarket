@@ -4,6 +4,9 @@ import type { Entrega } from "./entrega";
 
 export type ItemAComprar = { productoId: number; cantidad: number };
 
+/** Quién compra: su conexión, la huella de su token y adónde llevarle el pedido. */
+export type Comprador = { origen: string; huella: string; entrega: Entrega };
+
 export type ItemPedido = {
   nombre: string;
   unidad: string;
@@ -37,8 +40,7 @@ export async function crearPedido(
   id: string,
   items: ItemAComprar[],
   totalVisto: number,
-  origen: string,
-  entrega: Entrega,
+  { origen, huella, entrega }: Comprador,
 ): Promise<"creado" | "cambio" | "limite"> {
   const cliente = await db.connect(); // La transacción necesita una sola conexión.
   try {
@@ -48,9 +50,9 @@ export async function crearPedido(
 
     // El id viene del formulario. Un doble clic manda el mismo id y no compra dos veces.
     const nuevo = await cliente.query(
-      `INSERT INTO pedidos (id, origen, nombre, telefono, direccion)
-       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
-      [id, origen, entrega.nombre, entrega.telefono, entrega.direccion],
+      `INSERT INTO pedidos (id, origen, comprador, nombre, telefono, direccion)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [id, origen, huella, entrega.nombre, entrega.telefono, entrega.direccion],
     );
     if (nuevo.rowCount === 0) {
       await cliente.query("ROLLBACK");
@@ -124,4 +126,15 @@ export async function buscarPedido(id: string): Promise<Pedido | null> {
   if (rows.length === 0) return null;
   const { estado, ordenMp, checkoutUrl } = rows[0];
   return { id, estado, ordenMp, checkoutUrl, items: rows };
+}
+
+/** Devuelve los datos de entrega solo si la huella es la de quien hizo el pedido. */
+export async function buscarEntrega(id: string, huella: string | null): Promise<Entrega | null> {
+  if (!huella) return null;
+  const { rows } = await db.query<Entrega>(
+    `SELECT nombre, telefono, direccion FROM pedidos
+      WHERE id = $1 AND comprador = $2 AND nombre IS NOT NULL`,
+    [id, huella],
+  );
+  return rows[0] ?? null;
 }

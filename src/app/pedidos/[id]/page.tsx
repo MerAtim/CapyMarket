@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormularioPago } from "@/components/formulario-pago";
+import { obtenerComprador } from "@/lib/cookie-comprador";
 import { formatearPrecio } from "@/lib/precio";
-import { buscarPedido, esUuid } from "@/lib/pedidos";
+import { buscarEntrega, buscarPedido, esUuid } from "@/lib/pedidos";
 
 export const metadata: Metadata = { title: "Tu pedido | CapyMarket" };
 
@@ -22,6 +23,7 @@ async function Detalle({ params }: Props) {
   const pedido = esUuid(id) ? await buscarPedido(id) : null;
   if (!pedido) notFound();
 
+  const entrega = await buscarEntrega(id, await obtenerComprador());
   const total = pedido.items.reduce((suma, i) => suma + i.precioCentavos * i.cantidad, 0);
 
   return (
@@ -49,6 +51,19 @@ async function Detalle({ params }: Props) {
         <span>Total</span>
         <span className="tabular-nums">{formatearPrecio(total)}</span>
       </p>
+      <h2 className="mt-8 text-2xl font-bold">Entrega</h2>
+      {entrega ? (
+        <address className="mt-2 not-italic wrap-anywhere">
+          <span className="font-semibold">{entrega.nombre}</span>
+          <span className="block">{entrega.direccion}</span>
+          <span className="block">{entrega.telefono}</span>
+        </address>
+      ) : (
+        <p className="mt-2 text-suave">
+          Por privacidad, los datos de entrega se ven solo en el navegador donde se hizo la
+          compra.
+        </p>
+      )}
       {pedido.estado === "pendiente" && <FormularioPago pedidoId={id} />}
       {pedido.estado === "pendiente" && pedido.ordenMp && (
         // <a> y no <Link>: Link precarga, y esta dirección consulta a Mercado Pago.

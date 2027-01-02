@@ -10,16 +10,17 @@ vi.hoisted(() => {
 });
 
 import { db } from "./db";
-import { buscarPedido, crearPedido, MAXIMO_PENDIENTES } from "./pedidos";
+import { buscarEntrega, buscarPedido, crearPedido, MAXIMO_PENDIENTES } from "./pedidos";
 
 const PRECIO = 1000;
 const ORIGEN = "203.0.113.7";
 const ENTREGA = { nombre: "Ana Prueba", telefono: "11 5555-0000", direccion: "Calle Falsa 123" };
+const ANA = { origen: ORIGEN, huella: "huella-de-ana", entrega: ENTREGA };
 
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pedidos CASCADE");
   await db.query("CREATE SCHEMA prueba_pedidos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql", "007_comprador_pedidos.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
@@ -51,7 +52,7 @@ async function cantidadDePedidos() {
 test("20 personas compran la última unidad a la vez: gana una sola", async () => {
   const resultados = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
-      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO, `origen-${i}`, ENTREGA),
+      crearPedido(randomUUID(), [{ productoId: 1, cantidad: 1 }], PRECIO, { ...ANA, origen: `origen-${i}` }),
     ),
   );
   expect(resultados.filter((r) => r === "creado")).toHaveLength(1);
@@ -64,29 +65,29 @@ test("si falta un producto, no se descuenta ninguno", async () => {
     { productoId: 1, cantidad: 2 },
     { productoId: 2, cantidad: 3 },
   ];
-  expect(await crearPedido(randomUUID(), items, 5 * PRECIO, ORIGEN, ENTREGA)).toBe("cambio");
-  expect(await crearPedido(randomUUID(), [...items].reverse(), 5 * PRECIO, ORIGEN, ENTREGA)).toBe("cambio");
+  expect(await crearPedido(randomUUID(), items, 5 * PRECIO, ANA)).toBe("cambio");
+  expect(await crearPedido(randomUUID(), [...items].reverse(), 5 * PRECIO, ANA)).toBe("cambio");
   expect(await stocks()).toEqual([1, 10]);
   expect(await cantidadDePedidos()).toBe(0);
 });
 
 test("un doble clic crea un solo pedido", async () => {
   const id = randomUUID();
-  const comprar = () => crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ORIGEN, ENTREGA);
+  const comprar = () => crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ANA);
   expect(await Promise.all([comprar(), comprar()])).toEqual(["creado", "creado"]);
   expect(await stocks()).toEqual([1, 9]);
 });
 
 test("si el precio cambió, no cobra un total distinto del que se vio", async () => {
   await db.query("UPDATE productos SET precio_centavos = 9999 WHERE id = 2");
-  const resultado = await crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, ORIGEN, ENTREGA);
+  const resultado = await crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, ANA);
   expect(resultado).toBe("cambio");
   expect(await stocks()).toEqual([1, 10]);
 });
 
 test("el pedido conserva el precio del momento de la compra", async () => {
   const id = randomUUID();
-  await crearPedido(id, [{ productoId: 2, cantidad: 2 }], 2 * PRECIO, ORIGEN, ENTREGA);
+  await crearPedido(id, [{ productoId: 2, cantidad: 2 }], 2 * PRECIO, ANA);
   await db.query("UPDATE productos SET precio_centavos = 9999");
   expect((await buscarPedido(id))?.items[0].precioCentavos).toBe(PRECIO);
 });
@@ -97,15 +98,30 @@ async function entregas() {
 
 test("guarda los datos de entrega, pero no los muestra con el pedido", async () => {
   const id = randomUUID();
-  await crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ORIGEN, ENTREGA);
+  await crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ANA);
   expect(await entregas()).toEqual([ENTREGA]);
   // La página del pedido todavía la ve cualquiera que tenga el link.
   expect(JSON.stringify(await buscarPedido(id))).not.toContain(ENTREGA.direccion);
 });
 
+test("los datos de entrega los ve solo quien hizo el pedido", async () => {
+  const id = randomUUID();
+  await crearPedido(id, [{ productoId: 2, cantidad: 1 }], PRECIO, ANA);
+  expect(await buscarEntrega(id, ANA.huella)).toEqual(ENTREGA);
+  expect(await buscarEntrega(id, "huella-de-otra-persona")).toBeNull();
+  expect(await buscarEntrega(id, null)).toBeNull();
+});
+
+test("un pedido viejo, sin comprador ni entrega, no muestra datos a nadie", async () => {
+  const id = randomUUID();
+  await db.query("INSERT INTO pedidos (id) VALUES ($1)", [id]);
+  expect(await buscarEntrega(id, null)).toBeNull();
+  expect(await buscarEntrega(id, ANA.huella)).toBeNull();
+});
+
 test("si la compra falla, tampoco quedan los datos de entrega", async () => {
   const sinStock = [{ productoId: 1, cantidad: 2 }];
-  expect(await crearPedido(randomUUID(), sinStock, 2 * PRECIO, ORIGEN, ENTREGA)).toBe("cambio");
+  expect(await crearPedido(randomUUID(), sinStock, 2 * PRECIO, ANA)).toBe("cambio");
   expect(await entregas()).toEqual([]);
 });
 
@@ -116,7 +132,7 @@ test("la base rechaza una entrega incompleta", async () => {
 });
 
 const pedirUno = (origen: string) =>
-  crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, origen, ENTREGA);
+  crearPedido(randomUUID(), [{ productoId: 2, cantidad: 1 }], PRECIO, { ...ANA, origen });
 
 test("una conexión no supera el límite de pedidos sin pagar, ni mandándolos a la vez", async () => {
   const resultados = await Promise.all(

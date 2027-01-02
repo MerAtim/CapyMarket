@@ -23,7 +23,7 @@ let pedidoId: string;
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pagos CASCADE");
   await db.query("CREATE SCHEMA prueba_pagos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql", "007_comprador_pedidos.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
@@ -39,10 +39,10 @@ beforeEach(async () => {
      VALUES ('a', 'A', 'u', 1000, 10, '')`,
   );
   pedidoId = randomUUID();
-  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000, "203.0.113.7", {
-    nombre: "Ana Prueba",
-    telefono: "11 5555-0000",
-    direccion: "Calle Falsa 123",
+  await crearPedido(pedidoId, [{ productoId: 1, cantidad: 3 }], 3000, {
+    origen: "203.0.113.7",
+    huella: "huella-de-ana",
+    entrega: { nombre: "Ana Prueba", telefono: "11 5555-0000", direccion: "Calle Falsa 123" },
   });
   await iniciarPago(pedidoId, "a@b.com");
 });
