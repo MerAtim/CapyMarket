@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { comprar, type EstadoCompra } from "@/lib/acciones-pedido";
+import { DIAS_DE_DATOS } from "@/lib/entrega";
 
 type Props = { pedidoId: string; totalVisto: number };
 
@@ -34,7 +35,7 @@ export function FormularioCompra({ pedidoId, totalVisto }: Props) {
       <h2 className="text-2xl font-bold">Datos de entrega</h2>
       <p className="mt-2 rounded-lg border border-suave p-3">
         <strong>Esta tienda es una demostración.</strong> No se entregan productos: no
-        uses tus datos reales.
+        uses tus datos reales. Los que cargues se borran después de {DIAS_DE_DATOS} días.
       </p>
       {CAMPOS.map(({ nombre, etiqueta, tipo, maximo }) => {
         const error = estado.errores[nombre];
