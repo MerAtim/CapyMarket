@@ -2,6 +2,9 @@
 
 /** A quién y adónde llevar el pedido. Son datos personales. */
 export type Entrega = { nombre: string; telefono: string; direccion: string };
+/** Cuánto se guardan los datos personales. También es lo que dura la cookie del comprador. */
+export const DIAS_DE_DATOS = 30;
+
 export type ErroresEntrega = Partial<Record<keyof Entrega, string>>;
 
 /** Lee el formulario y limpia los espacios. Lo que no es texto queda vacío. */

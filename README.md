@@ -54,6 +54,11 @@ node --env-file=.env.nube db/migrar.mjs
 
 Si una versión de prueba recibe la base de producción, la compilación se corta.
 
+## Datos personales
+
+El nombre, el teléfono, la dirección y el token del comprador se borran después de 30 días. La venta queda.
+Lo hace una tarea diaria de Vercel (`vercel.json`), que necesita la variable `CRON_SECRET` en producción.
+
 ## Probar los pagos
 
 1. En Mercado Pago, creá una aplicación de prueba con Checkout Pro y copiá su Access Token en `MP_ACCESS_TOKEN`.

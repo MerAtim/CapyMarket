@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { DIAS_DE_DATOS } from "./entrega";
 
 const NOMBRE = "comprador";
 
@@ -21,7 +22,7 @@ export async function identificarComprador(): Promise<string> {
     httpOnly: true, // El JavaScript del navegador no la puede leer.
     sameSite: "lax", // "strict" no la mandaría al volver de Mercado Pago.
     secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 30, // 30 días
+    maxAge: 60 * 60 * 24 * DIAS_DE_DATOS,
   });
   return huellaDe(token);
 }

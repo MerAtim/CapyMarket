@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import type { Entrega } from "./entrega";
+import { DIAS_DE_DATOS, type Entrega } from "./entrega";
 
 export type ItemAComprar = { productoId: number; cantidad: number };
 
@@ -137,4 +137,16 @@ export async function buscarEntrega(id: string, huella: string | null): Promise<
     [id, huella],
   );
   return rows[0] ?? null;
+}
+
+/** Borra los datos personales de los pedidos viejos. La venta queda: qué, cuánto y cuándo. */
+export async function borrarDatosVencidos(): Promise<number> {
+  const { rowCount } = await db.query(
+    `UPDATE pedidos
+        SET nombre = NULL, telefono = NULL, direccion = NULL, comprador = NULL, origen = NULL
+      WHERE creado < now() - make_interval(days => $1)
+        AND num_nonnulls(nombre, comprador, origen) > 0`,
+    [DIAS_DE_DATOS],
+  );
+  return rowCount ?? 0;
 }

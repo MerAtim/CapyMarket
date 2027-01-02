@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormularioPago } from "@/components/formulario-pago";
 import { obtenerComprador } from "@/lib/cookie-comprador";
+import { DIAS_DE_DATOS } from "@/lib/entrega";
 import { formatearPrecio } from "@/lib/precio";
 import { buscarEntrega, buscarPedido, esUuid } from "@/lib/pedidos";
 
@@ -61,7 +62,7 @@ async function Detalle({ params }: Props) {
       ) : (
         <p className="mt-2 text-suave">
           Por privacidad, los datos de entrega se ven solo en el navegador donde se hizo la
-          compra.
+          compra, y se borran después de {DIAS_DE_DATOS} días.
         </p>
       )}
       {pedido.estado === "pendiente" && <FormularioPago pedidoId={id} />}
