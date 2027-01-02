@@ -23,7 +23,7 @@ let pedidoId: string;
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_pagos CASCADE");
   await db.query("CREATE SCHEMA prueba_pagos");
-  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql", "007_comprador_pedidos.sql"]) {
+  for (const archivo of ["001_productos.sql", "003_pedidos.sql", "004_pagos.sql", "005_origen_pedidos.sql", "006_entrega_pedidos.sql", "007_comprador_pedidos.sql", "008_envios.sql"]) {
     await db.query(await readFile(`db/migraciones/${archivo}`, "utf8"));
   }
 });
@@ -126,6 +126,13 @@ test("al pagar o cancelar se borra la IP del comprador", async () => {
   await db.query("UPDATE pedidos SET estado = 'pendiente', origen = 'x'");
   await cancelarPedido(pedidoId);
   expect(await origen()).toBeNull();
+});
+
+test("un aviso de pago repetido no hace retroceder un pedido enviado", async () => {
+  await db.query("UPDATE pedidos SET estado = 'enviado'");
+  responde("processed", "accredited");
+  await notificar();
+  expect(await situacion()).toEqual(["enviado", 7]);
 });
 
 test("ignora una order que no es de la tienda", async () => {

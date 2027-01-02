@@ -11,7 +11,7 @@ vi.mock("./admin", () => ({ exigirAdmin: vi.fn() }));
 
 import { exigirAdmin } from "./admin";
 import { db } from "./db";
-import { buscarDetalle, listarPedidos, POR_PAGINA } from "./pedidos-admin";
+import { avanzarPedido, buscarDetalle, listarPedidos, POR_PAGINA, tieneSiguiente } from "./pedidos-admin";
 
 beforeAll(async () => {
   await db.query("DROP SCHEMA IF EXISTS prueba_admin CASCADE");
@@ -91,11 +91,51 @@ test("el detalle trae productos y entrega, o null si ya se borró", async () => 
   expect(await buscarDetalle(randomUUID())).toBeNull();
 });
 
+async function ponerEstado(estado: string) {
+  const { id } = (await listarPedidos(null, 1)).pedidos[0];
+  await db.query("UPDATE pedidos SET estado = $2 WHERE id = $1", [id, estado]);
+  return id;
+}
+const estadoDe = async (id: string) => (await buscarDetalle(id))?.estado;
+
+test("avanza de pagado a enviado y de enviado a entregado", async () => {
+  const id = await ponerEstado("pagado");
+  expect(await avanzarPedido(id, "pagado")).toBe(true);
+  expect(await estadoDe(id)).toBe("enviado");
+  expect(await avanzarPedido(id, "enviado")).toBe(true);
+  expect(await estadoDe(id)).toBe("entregado");
+});
+
+test.each(["pendiente", "cancelado", "a_devolver", "entregado"])(
+  "un pedido %s no se puede enviar ni entregar",
+  async (estado) => {
+    const id = await ponerEstado(estado);
+    expect(tieneSiguiente(estado)).toBe(false);
+    expect(await avanzarPedido(id, "pagado")).toBe(false);
+    expect(await avanzarPedido(id, "enviado")).toBe(false);
+    expect(await estadoDe(id)).toBe(estado);
+  },
+);
+
+test("no se puede saltear el envío", async () => {
+  const id = await ponerEstado("pagado");
+  expect(await avanzarPedido(id, "enviado")).toBe(false);
+  expect(await estadoDe(id)).toBe("pagado");
+});
+
+test("dos clics a la vez avanzan un solo paso", async () => {
+  const id = await ponerEstado("pagado");
+  const clics = await Promise.all([avanzarPedido(id, "pagado"), avanzarPedido(id, "pagado")]);
+  expect(clics.filter(Boolean)).toHaveLength(1);
+  expect(await estadoDe(id)).toBe("enviado");
+});
+
 test("sin permiso no llega a consultar la base", async () => {
   vi.mocked(exigirAdmin).mockRejectedValue(new Error("sin permiso"));
   const consulta = vi.spyOn(db, "query");
   await expect(listarPedidos(null, 1)).rejects.toThrow("sin permiso");
   await expect(buscarDetalle(randomUUID())).rejects.toThrow("sin permiso");
+  await expect(avanzarPedido(randomUUID(), "pagado")).rejects.toThrow("sin permiso");
   expect(consulta).not.toHaveBeenCalled();
   consulta.mockRestore();
 });

@@ -15,6 +15,8 @@ type Props = { params: Promise<{ id: string }> };
 const ESTADOS: Record<string, string> = {
   pendiente: "Reservamos tus productos por una hora. Falta el pago.",
   pagado: "El pago está confirmado.",
+  enviado: "Tu pedido está en camino.",
+  entregado: "Tu pedido fue entregado.",
   cancelado: "Este pedido se canceló porque no se completó el pago.",
   a_devolver: "Tu pago llegó cuando la reserva ya había vencido. Te vamos a devolver el dinero.",
 };
