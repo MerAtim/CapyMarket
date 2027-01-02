@@ -21,7 +21,7 @@ export async function comprar(pedidoId: string, totalVisto: number): Promise<str
 
   const origen = leerOrigen((await headers()).get("x-forwarded-for"));
   const resultado =
-    items.length > 0 ? await crearPedido(pedidoId, items, totalVisto, origen) : "cambio";
+    items.length > 0 ? await crearPedido(pedidoId, items, totalVisto, origen, null) : "cambio";
 
   if (resultado === "limite") {
     return "Hay varios pedidos sin pagar desde tu conexión. Pagá uno o probá en una hora.";
