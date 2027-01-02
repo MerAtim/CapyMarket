@@ -59,6 +59,12 @@ Si una versión de prueba recibe la base de producción, la compilación se cort
 El nombre, el teléfono, la dirección y el token del comprador se borran después de 30 días. La venta queda.
 Lo hace una tarea diaria de Vercel (`vercel.json`), que necesita la variable `CRON_SECRET` en producción.
 
+## Panel de administración
+
+Está en `/admin` y se entra con GitHub. Las cuentas permitidas están en `src/lib/auth.ts`, por número de usuario.
+
+Necesita una OAuth App de GitHub por entorno, con `<APP_URL>/api/auth/callback/github` como dirección de regreso, y las variables `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` y `BETTER_AUTH_SECRET`. En las versiones de prueba de Vercel no funciona, porque cada una tiene otra dirección.
+
 ## Probar los pagos
 
 1. En Mercado Pago, creá una aplicación de prueba con Checkout Pro y copiá su Access Token en `MP_ACCESS_TOKEN`.
