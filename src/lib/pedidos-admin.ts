@@ -14,6 +14,7 @@ export const ESTADOS = {
   entregado: "Entregado",
   cancelado: "Cancelado",
   a_devolver: "A devolver",
+  devuelto: "Devuelto",
 } as const;
 export type Estado = keyof typeof ESTADOS;
 

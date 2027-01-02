@@ -50,6 +50,16 @@ export async function crearOrden(pedido: Pedido, email: string) {
   return { id: orden.id, checkoutUrl: orden.checkout_url };
 }
 
+/** Pide la devolución total. El resultado se confirma con consultarOrden. */
+export async function devolverOrden(id: string, pedidoId: string): Promise<void> {
+  await cliente().refund({
+    id,
+    body: {},
+    // Siempre la misma clave: si el pedido se repite, el dinero se devuelve una sola vez.
+    requestOptions: { idempotencyKey: `devolucion-${pedidoId}` },
+  });
+}
+
 export async function consultarOrden(id: string) {
   const { status, status_detail } = await cliente().get({ id });
   return { estado: status, detalle: status_detail };

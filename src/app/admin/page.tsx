@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { NavAdmin } from "@/components/nav-admin";
 import { salir } from "@/lib/acciones-sesion";
 import { exigirAdmin } from "@/lib/admin";
+import { contarADevolver } from "@/lib/devoluciones";
 import { formatearFecha } from "@/lib/fecha";
 import { liberarVencidos } from "@/lib/pagos";
 import { type Estado, ESTADOS, esEstado, listarPedidos } from "@/lib/pedidos-admin";
@@ -30,6 +31,7 @@ async function Panel({ searchParams }: Props) {
     estado,
     Number.isSafeInteger(pedida) ? pedida : 1,
   );
+  const aDevolver = await contarADevolver();
   const filtros: [Estado | null, string][] = [
     [null, "Todos"],
     ...(Object.entries(ESTADOS) as [Estado, string][]),
@@ -43,6 +45,17 @@ async function Panel({ searchParams }: Props) {
           <button className="min-h-11 underline">Cerrar sesión</button>
         </form>
       </div>
+
+      {aDevolver > 0 && (
+        <p className="mt-4 rounded-lg border-2 border-error p-3 font-semibold">
+          {aDevolver === 1
+            ? "Hay 1 pedido con dinero para devolver."
+            : `Hay ${aDevolver} pedidos con dinero para devolver.`}{" "}
+          <Link href={direccionDe("a_devolver")} className="text-error underline">
+            Ver
+          </Link>
+        </p>
+      )}
 
       <h2 className="mt-6 text-2xl font-bold">Pedidos</h2>
       <nav aria-label="Filtrar por estado" className="mt-3 flex flex-wrap gap-2">
